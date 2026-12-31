@@ -1,5 +1,5 @@
 // Mode hors ligne : réseau d'abord (pour recevoir les mises à jour), sinon la copie gardée
-const CACHE = "tickets-v1";
+const CACHE = "tickets-v2";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icone.svg", "./icone-192.png", "./icone-512.png"];
 
 self.addEventListener("install", function (e) {

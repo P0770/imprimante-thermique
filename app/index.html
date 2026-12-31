@@ -7,199 +7,442 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone-192.png">
-<meta name="theme-color" content="#1b1d24">
+<meta name="theme-color" content="#16171c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tickets">
 <style>
+  /* ===================== Couleurs (sombre par défaut, clair en option) ===================== */
   :root {
-    --fond: #f2f3f7; --carte: #ffffff; --texte: #1b1d24; --doux: #6b7080; --ligne: #e2e4ea;
-    --accent: #3d6bff; --vert: #1fa463; --orange: #e8900c; --rouge: #e0433a; --gris: #9aa0ad;
-    --ombre: 0 2px 10px rgba(0,0,0,.07);
+    --fond: #121318; --panneau: #1a1c22; --carte: #24272f; --champ: #15171c; --espace: #0e0f13;
+    --texte: #e9ebf0; --doux: #8b909c; --ligne: #2b2e37;
+    --accent: #4f7cff; --accentDoux: rgba(79,124,255,.16);
+    --vert: #22b46b; --orange: #f0a020; --rouge: #ef4b43; --gris: #6f7480;
+    --ombre: 0 10px 30px rgba(0,0,0,.45);
+    --point: rgba(255,255,255,.045);
   }
-  body.sombre {
-    --fond: #14161c; --carte: #1f222b; --texte: #eceef3; --doux: #9aa0ad; --ligne: #2e323d;
-    --ombre: 0 2px 10px rgba(0,0,0,.4);
+  body.clair {
+    --fond: #eceef3; --panneau: #ffffff; --carte: #f3f4f7; --champ: #f1f2f6; --espace: #e3e5eb;
+    --texte: #1b1d24; --doux: #6b7080; --ligne: #e1e3e9;
+    --accentDoux: rgba(79,124,255,.12);
+    --ombre: 0 10px 30px rgba(20,25,40,.18);
+    --point: rgba(0,0,0,.06);
   }
+
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fond); color: var(--texte);
-         padding-bottom: env(safe-area-inset-bottom); }
-  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px;
-           padding-top: max(10px, env(safe-area-inset-top)); background: var(--carte); box-shadow: var(--ombre); }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  .pastille { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 5px 10px; border-radius: 20px;
-              background: var(--fond); white-space: nowrap; }
-  .pastille i { width: 9px; height: 9px; border-radius: 50%; background: var(--gris); display: inline-block; }
-  button { font: inherit; border: none; border-radius: 10px; padding: 9px 14px; cursor: pointer; background: var(--fond); color: var(--texte); }
-  button.principal { background: var(--accent); color: #fff; font-weight: 600; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.petit { padding: 5px 10px; font-size: 13px; }
-  main { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 16px; padding: 16px; max-width: 1150px; margin: 0 auto; }
-  @media (max-width: 820px) { main { grid-template-columns: 1fr; padding: 10px; gap: 10px; } }
-  .colonneTicket { position: sticky; top: 70px; align-self: start; }
-  @media (max-width: 820px) { .colonneTicket { position: static; } }
-  .carte { background: var(--carte); border-radius: 14px; box-shadow: var(--ombre); padding: 14px 16px; margin-bottom: 12px; }
-  details.carte > summary { font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
-  details.carte > summary::after { content: "▾"; color: var(--doux); }
-  details.carte:not([open]) > summary::after { content: "▸"; }
-  details.carte[open] > summary { margin-bottom: 10px; }
-  .papier { background: #d9dbe1; border-radius: 12px; padding: 18px 0; display: flex; justify-content: center; }
-  body.sombre .papier { background: #2a2d36; }
-  #apercu { width: 100%; max-width: 384px; background: #fff; image-rendering: pixelated; box-shadow: 0 3px 12px rgba(0,0,0,.25);
-            touch-action: none; cursor: grab; display: block; }
-  .infos { font-size: 13px; color: var(--doux); margin: 10px 0; text-align: center; min-height: 18px; }
-  .ligneBoutons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .ligneBoutons .principal { flex: 1; padding: 13px; font-size: 16px; }
-  progress { width: 100%; height: 6px; margin-top: 10px; accent-color: var(--accent); }
-  .zone { border: 2px dashed var(--ligne); border-radius: 12px; padding: 16px; text-align: center; color: var(--doux); cursor: pointer; }
-  .zone.survol { border-color: var(--accent); color: var(--accent); }
-  .reglage { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
-  .reglage output { text-align: right; color: var(--doux); font-size: 13px; }
-  .reglage input[type=range] { width: 100%; accent-color: var(--accent); }
-  .champ { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; flex-wrap: wrap; }
-  .champ > span:first-child { width: 110px; }
-  select, input[type=text], input[type=number], textarea { font: inherit; font-size: 14px; padding: 7px 9px; border-radius: 8px;
-           border: 1px solid var(--ligne); background: var(--fond); color: var(--texte); }
-  textarea { width: 100%; resize: vertical; min-height: 60px; }
-  .cases label { margin-right: 14px; font-size: 14px; white-space: nowrap; }
-  input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; vertical-align: -3px; }
-  .segment { display: inline-flex; background: var(--fond); border-radius: 9px; padding: 2px; }
-  .segment button { padding: 5px 11px; font-size: 13px; border-radius: 7px; background: none; }
-  .segment button.actif { background: var(--carte); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-  .liste { display: flex; flex-direction: column; gap: 6px; }
-  .element { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; background: var(--fond); font-size: 13px; }
-  .element img { width: 44px; max-height: 60px; object-fit: cover; object-position: top; background: #fff; border-radius: 4px; }
-  .element span { flex: 1; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; background: var(--fond); color: var(--texte);
+         display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ===================== Barre du haut ===================== */
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+           background: var(--panneau); border-bottom: 1px solid var(--ligne); flex: none; }
+  .marque { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; font-weight: 650; font-size: 16px; letter-spacing: .2px; }
+  .marque img { width: 28px; height: 28px; border-radius: 8px; }
+  .marque small { color: var(--doux); font-weight: 400; font-size: 12px; }
+  .pastille { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 12px; border-radius: 20px;
+              background: var(--carte); white-space: nowrap; }
+  .pastille i { width: 8px; height: 8px; border-radius: 50%; background: var(--gris); display: inline-block; transition: background .3s, box-shadow .3s; }
+  .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--ligne); border-radius: 10px;
+            padding: 8px 13px; cursor: pointer; background: var(--carte); transition: background .15s, border-color .15s, opacity .15s; }
+  .bouton:hover:not(:disabled) { border-color: var(--doux); }
+  .bouton.principal { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .bouton.principal:hover:not(:disabled) { filter: brightness(1.08); }
+  .bouton:disabled { opacity: .4; cursor: default; }
+  .bouton.petit { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .bouton.icone { padding: 8px; }
+
+  /* ===================== Atelier : panneau | ticket | panneau ===================== */
+  .atelier { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px 1fr 330px; }
+  .panneau { background: var(--panneau); overflow-y: auto; min-height: 0; }
+  .panneau.gauche { border-right: 1px solid var(--ligne); }
+  .panneau.droite { border-left: 1px solid var(--ligne); }
+  @media (max-width: 1150px) { .atelier { grid-template-columns: 270px 1fr 300px; } }
+
+  .espace { display: flex; flex-direction: column; min-width: 0; min-height: 0; background-color: var(--espace);
+            background-image: radial-gradient(var(--point) 1px, transparent 1px); background-size: 18px 18px; }
+  .outilsVue { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; flex: none; }
+  .outilsVue .valeurVue { min-width: 52px; text-align: center; color: var(--doux); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .scene { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 8px 24px 40px; }
+  .imprimante { display: flex; flex-direction: column; align-items: center; }
+  .fente { height: 14px; border-radius: 7px; background: #07080a; box-shadow: inset 0 2px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.06);
+           width: calc(100% + 28px); position: relative; z-index: 2; }
+  .ticket { position: relative; margin-top: -7px; box-shadow: var(--ombre); background: #fff; }
+  #apercu { display: block; width: calc(384px * var(--vue, 1)); background: #fff; touch-action: none; cursor: grab; }
+  #apercu:active { cursor: grabbing; }
+  #vide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+          color: #8a8f9a; font-size: 13px; text-align: center; pointer-events: none; padding: 10px; }
+  #vide b { color: #4a4f5a; font-size: 14px; }
+  .espace.survol .ticket { outline: 3px dashed var(--accent); outline-offset: 6px; }
+
+  .barreAction { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: var(--panneau);
+                 border-top: 1px solid var(--ligne); }
+  .barreAction .infos { flex: 1; min-width: 0; }
+  #infos { font-weight: 600; font-size: 14px; }
+  #aideImpr { color: var(--doux); font-size: 12px; margin-top: 2px; }
+  .barre { height: 4px; border-radius: 2px; background: var(--carte); margin-top: 7px; overflow: hidden; }
+  .barre div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #btnImprimer { padding: 12px 26px; font-size: 15px; border-radius: 12px; }
+
+  /* ===================== Sections des panneaux ===================== */
+  details.section { border-bottom: 1px solid var(--ligne); }
+  details.section > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer;
+                              font-weight: 600; user-select: none; }
+  details.section > summary::-webkit-details-marker { display: none; }
+  details.section > summary .ic { color: var(--doux); }
+  details.section > summary .fleche { margin-left: auto; width: 16px; height: 16px; transition: transform .2s; }
+  details.section[open] > summary .fleche { transform: rotate(90deg); }
+  .contenu { padding: 0 16px 16px; }
+
+  .ligne { display: grid; grid-template-columns: 84px 1fr 46px; align-items: center; gap: 10px; margin: 10px 0; }
+  .ligne > span:first-child, .etiquette { color: var(--doux); font-size: 13px; }
+  .ligne output { text-align: right; color: var(--texte); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ligne.deux { grid-template-columns: 84px 1fr; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; height: 18px; }
+  select, input[type=text], textarea { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--ligne);
+           background: var(--champ); color: var(--texte); width: 100%; outline: none; }
+  select:focus, input[type=text]:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 78px; line-height: 1.4; }
+
+  /* Interrupteurs */
+  .interrupteur { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; cursor: pointer; }
+  .interrupteur input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--carte);
+                        border: 1px solid var(--ligne); position: relative; cursor: pointer; transition: background .2s; flex: none; margin: 0; }
+  .interrupteur input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+                               background: var(--doux); transition: transform .2s, background .2s; }
+  .interrupteur input:checked { background: var(--accent); border-color: var(--accent); }
+  .interrupteur input:checked::after { transform: translateX(16px); background: #fff; }
+
+  /* Boutons segmentés */
+  .segment { display: flex; background: var(--champ); border: 1px solid var(--ligne); border-radius: 10px; padding: 3px; gap: 2px; }
+  .ligne > * { min-width: 0; }
+  .segment button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 12.5px; white-space: nowrap; border-radius: 7px; cursor: pointer; color: var(--doux); }
+  .segment button.actif { background: var(--carte); color: var(--texte); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+
+  /* Zone photo */
+  .zone { display: flex; align-items: center; gap: 12px; border: 1.5px dashed var(--ligne); border-radius: 12px; padding: 14px; cursor: pointer;
+          color: var(--doux); transition: border-color .15s, color .15s; }
+  .zone:hover, .zone.survol { border-color: var(--accent); color: var(--texte); }
+  .zone .ic { width: 22px; height: 22px; }
+  .zone span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .outils { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .outils .bouton { padding: 6px 4px; gap: 5px; min-width: 0; white-space: nowrap; }
+  .outils .bouton .ic { width: 16px; height: 16px; }
+
+  /* Champs date et heure */
+  .champDH { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .champDH .choix { flex: 1; display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--ligne);
+                    background: var(--champ); cursor: pointer; text-align: left; min-width: 0; }
+  .champDH .choix:hover { border-color: var(--accent); }
+  .champDH .choix span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: var(--accentDoux); color: var(--accent); font-weight: 600; flex: none; font-style: normal; }
+  .badge.fixe { background: rgba(240,160,32,.16); color: var(--orange); }
+  .champDH input { appearance: none; -webkit-appearance: none; }
+  .aide { font-size: 12px; color: var(--doux); line-height: 1.45; margin: 8px 0 0; }
+
+  /* Listes (modèles, historique) */
+  .liste { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .element { display: flex; align-items: center; gap: 10px; padding: 7px; border-radius: 10px; background: var(--carte); font-size: 13px; }
+  .element img { width: 40px; height: 52px; object-fit: cover; object-position: top; background: #fff; border-radius: 4px; flex: none; }
+  .element span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .vide { color: var(--doux); font-size: 13px; }
-  #journal { font-family: Consolas, Menlo, monospace; font-size: 12px; background: #0f1115; color: #8fe39b; padding: 8px;
-             border-radius: 8px; height: 150px; overflow-y: auto; white-space: pre-wrap; }
-  .aide { font-size: 12px; color: var(--doux); }
-  #message { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1b1d24; color: #fff; padding: 10px 18px;
-             border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10; }
-  #message.visible { opacity: .95; }
+  .rangee { display: flex; gap: 6px; }
+  #journal { font-family: Consolas, Menlo, monospace; font-size: 11.5px; background: #0b0c0f; color: #8fe39b; padding: 9px; border-radius: 9px;
+             height: 160px; overflow-y: auto; white-space: pre-wrap; margin-top: 10px; }
+
+  /* ===================== Fenêtres : calendrier et heure ===================== */
+  .voile { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+           background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .voile.ouvert { display: flex; }
+  .feuille { display: none; width: min(340px, calc(100vw - 24px)); background: var(--panneau); border: 1px solid var(--ligne); border-radius: 18px;
+             padding: 18px; box-shadow: var(--ombre); animation: monter .18s ease-out; }
+  .feuille.ouverte { display: block; }
+  @keyframes monter { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .feuille h3 { margin: 0 0 14px; font-size: 16px; }
+  .teteMois { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .teteMois b { font-size: 15px; text-transform: capitalize; }
+  .semaine, .jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .semaine span { font-size: 11px; color: var(--doux); padding: 4px 0; font-weight: 600; }
+  .jours button { aspect-ratio: 1; border: none; border-radius: 50%; background: none; cursor: pointer; font-size: 14px;
+                  font-variant-numeric: tabular-nums; }
+  .jours button:hover { background: var(--carte); }
+  .jours button.aujourdhui { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
+  .jours button.choisi { background: var(--accent); color: #fff; font-weight: 600; box-shadow: none; }
+  .piedFeuille { display: flex; gap: 8px; margin-top: 16px; }
+  .piedFeuille .bouton { flex: 1; }
+
+  .roues { position: relative; display: flex; justify-content: center; align-items: center; gap: 6px; margin: 4px 0; }
+  .bande { position: absolute; left: 10px; right: 10px; top: 80px; height: 40px; border-radius: 10px; background: var(--carte); pointer-events: none; }
+  .roue { position: relative; z-index: 1; width: 84px; height: 200px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none;
+          -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+          -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+          mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); }
+  .roue::-webkit-scrollbar { display: none; }
+  .roue .cale { height: 80px; }
+  .roue .item { height: 40px; line-height: 40px; text-align: center; font-size: 24px; color: var(--doux); scroll-snap-align: center;
+                font-variant-numeric: tabular-nums; cursor: pointer; transition: color .1s; }
+  .roue .item.choisi { color: var(--texte); font-weight: 600; }
+  .deuxPoints { position: relative; z-index: 1; font-size: 24px; font-weight: 600; }
+
+  #message { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(10px); background: #2a2d36; color: #fff;
+             padding: 10px 18px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+             z-index: 60; box-shadow: var(--ombre); }
+  #message.visible { opacity: 1; transform: translateX(-50%); }
+
+  /* ===================== Téléphone : une seule colonne ===================== */
+  @media (max-width: 900px) {
+    body { overflow: auto; height: auto; min-height: 100%; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    header { position: sticky; top: 0; z-index: 30; }
+    .marque small { display: none; }
+    .atelier { display: flex; flex-direction: column; }
+    .espace { order: -1; }
+    .panneau { overflow: visible; border: none !important; }
+    .panneau.gauche { border-top: 1px solid var(--ligne) !important; }
+    .scene { overflow: visible; padding: 8px 44px 30px; }
+    .outilsVue { display: none; }
+    #apercu { width: 384px; max-width: 100%; }
+    .imprimante { max-width: 100%; }
+    .barreAction { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding-bottom: calc(12px + env(safe-area-inset-bottom));
+                   box-shadow: 0 -6px 20px rgba(0,0,0,.25); }
+    .voile { align-items: flex-end; }
+    .feuille { width: 100%; border-radius: 20px 20px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+    #message { bottom: calc(100px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 430px) {
+    header { gap: 8px; padding-left: 12px; padding-right: 12px; }
+    .marque span.nom { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🧾 Tickets</h1>
+  <div class="marque"><img src="icone.svg" alt=""><span class="nom">Tickets</span><small>imprimante thermique</small></div>
   <span class="pastille"><i id="voyant"></i><span id="statut">Déconnectée</span></span>
-  <button id="btnConnecter" class="principal">Connecter</button>
-  <button id="btnTheme" title="Thème clair / sombre">◐</button>
+  <button id="btnConnecter" class="bouton principal">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><span id="txtConnecter">Connecter</span>
+  </button>
+  <button id="btnTheme" class="bouton icone" title="Thème clair / sombre">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+  </button>
 </header>
 
-<main>
-  <!-- ========== Colonne de gauche : le ticket ========== -->
-  <section class="colonneTicket">
-    <div class="carte">
-      <div class="papier"><canvas id="apercu" width="384" height="120"></canvas></div>
-      <div class="infos" id="infos">Ajoute une image ou du texte.</div>
-      <div class="ligneBoutons">
-        <button id="btnImprimer" class="principal" disabled>Imprimer</button>
+<div class="atelier">
+
+  <!-- ===================== Panneau de gauche : image et mise en forme ===================== -->
+  <aside class="panneau gauche">
+    <details class="section" open>
+      <summary><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+        Image<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <div class="zone" id="zone">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+          <span id="nomImage">Choisir une photo…</span>
+        </div>
+        <input type="file" id="fichier" accept="image/*" hidden>
+        <div class="outils">
+          <button class="bouton petit" id="btnRotation" title="Tourner d'un quart de tour">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Tourner</button>
+          <button class="bouton petit" id="btnCentrer" title="Recentrer et remettre le zoom à 1">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Centrer</button>
+          <button class="bouton petit" id="btnRetirer" title="Retirer la photo">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Retirer</button>
+        </div>
+        <div class="ligne"><span>Zoom</span><input type="range" id="zoom" min="1" max="4" step="0.05" value="1"><output id="valZoom">1.0×</output></div>
+        <label class="interrupteur"><span>Hauteur selon la photo</span><input type="checkbox" id="hauteurAuto" checked data-reglage></label>
+        <div class="ligne"><span>Hauteur</span><input type="range" id="hauteurCadre" min="10" max="150" value="48" data-reglage><output id="valHauteur">auto</output></div>
+        <p class="aide">Sur le ticket : glisse pour déplacer la photo, molette ou pincement pour zoomer.</p>
       </div>
-      <progress id="progression" value="0" max="100"></progress>
-      <p class="aide">Glisse sur le ticket pour déplacer la photo ; molette ou pincement pour zoomer.</p>
+    </details>
+
+    <details class="section" open>
+      <summary><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        Réglages de l'image<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <div class="ligne"><span>Luminosité</span><input type="range" id="luminosite" min="-100" max="100" value="0" data-reglage><output id="valLum">0</output></div>
+        <div class="ligne"><span>Contraste</span><input type="range" id="contraste" min="0.5" max="2" step="0.05" value="1.25" data-reglage><output id="valCon">1.25</output></div>
+        <div class="ligne"><span>Gamma</span><input type="range" id="gamma" min="0.3" max="1.5" step="0.05" value="0.7" data-reglage><output id="valGam">0.70</output></div>
+        <div class="ligne deux"><span>Rendu</span>
+          <select id="tramage" data-reglage>
+            <option value="fs">Tramage fin</option>
+            <option value="atkinson">Tramage contrasté</option>
+            <option value="seuil">Noir et blanc net</option>
+          </select>
+        </div>
+        <button class="bouton petit" id="btnReinitImage" style="width:100%;margin-top:4px">Réglages par défaut</button>
+      </div>
+    </details>
+
+    <details class="section">
+      <summary><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></svg>
+        Mise en forme<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <label class="interrupteur"><span>Cadre arrondi</span><input type="checkbox" id="cadre" data-reglage></label>
+        <div class="ligne"><span>Épaisseur</span><input type="range" id="epaisseurCadre" min="1" max="8" value="3" data-reglage><output id="valEp">3</output></div>
+        <div class="ligne"><span>Arrondi</span><input type="range" id="arrondi" min="0" max="40" value="14" data-reglage><output id="valArr">14</output></div>
+        <div class="ligne"><span>Marge haut</span><input type="range" id="margeHaut" min="0" max="20" value="0" data-reglage><output id="valMh">0 mm</output></div>
+        <div class="ligne"><span>Marge bas</span><input type="range" id="margeBas" min="0" max="20" value="2" data-reglage><output id="valMb">2 mm</output></div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- ===================== Centre : le ticket ===================== -->
+  <main class="espace" id="espace">
+    <div class="outilsVue">
+      <button class="bouton petit" id="btnVueMoins" title="Réduire l'affichage">−</button>
+      <span class="valeurVue" id="valVue">100 %</span>
+      <button class="bouton petit" id="btnVuePlus" title="Agrandir l'affichage">+</button>
+      <button class="bouton petit" id="btnVue100" title="Taille normale">1:1</button>
     </div>
-  </section>
-
-  <!-- ========== Colonne de droite : les réglages ========== -->
-  <section>
-    <details class="carte" open>
-      <summary>Image</summary>
-      <div class="zone" id="zone">📷 Choisir une photo, la déposer ici ou la coller (Ctrl+V)</div>
-      <input type="file" id="fichier" accept="image/*" hidden>
-      <div class="ligneBoutons" style="margin-top:10px">
-        <button class="petit" id="btnRotation">↻ Tourner</button>
-        <button class="petit" id="btnCentrer">⌖ Recentrer</button>
-        <button class="petit" id="btnRetirer">✕ Retirer</button>
+    <div class="scene">
+      <div class="imprimante">
+        <div class="fente"></div>
+        <div class="ticket">
+          <canvas id="apercu" width="384" height="160"></canvas>
+          <div id="vide"><b>Ticket vide</b>Touche ici pour ajouter une photo,<br>ou écris un texte à droite.</div>
+        </div>
       </div>
-      <div class="reglage"><span>Hauteur</span><input type="range" id="hauteurCadre" min="10" max="150" value="48" data-reglage><output id="valHauteur">auto</output></div>
-      <div class="champ"><span></span><label><input type="checkbox" id="hauteurAuto" checked data-reglage> Hauteur selon la photo</label></div>
-      <div class="reglage"><span>Zoom</span><input type="range" id="zoom" min="1" max="4" step="0.05" value="1"><output id="valZoom">1.0</output></div>
-      <div class="reglage"><span>Luminosité</span><input type="range" id="luminosite" min="-100" max="100" value="0" data-reglage><output id="valLum">0</output></div>
-      <div class="reglage"><span>Contraste</span><input type="range" id="contraste" min="0.5" max="2" step="0.05" value="1.25" data-reglage><output id="valCon">1.25</output></div>
-      <div class="reglage"><span>Gamma</span><input type="range" id="gamma" min="0.3" max="1.5" step="0.05" value="0.7" data-reglage><output id="valGam">0.70</output></div>
-      <div class="champ"><span>Rendu</span>
-        <select id="tramage" data-reglage>
-          <option value="fs">Tramage fin (Floyd-Steinberg)</option>
-          <option value="atkinson">Tramage contrasté (Atkinson)</option>
-          <option value="seuil">Noir et blanc net</option>
-        </select>
+    </div>
+    <div class="barreAction">
+      <div class="infos">
+        <div id="infos">Ticket vide</div>
+        <div id="aideImpr">Connecte d'abord l'imprimante</div>
+        <div class="barre"><div id="progression"></div></div>
+      </div>
+      <button id="btnImprimer" class="bouton principal" disabled>
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimer</button>
+    </div>
+  </main>
+
+  <!-- ===================== Panneau de droite : texte, date, modèles ===================== -->
+  <aside class="panneau droite">
+    <details class="section" open>
+      <summary><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        Date et heure<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <input type="hidden" id="dateChoisie" value="" data-reglage>
+        <input type="hidden" id="heureChoisie" value="" data-reglage>
+        <div class="champDH">
+          <label class="interrupteur" style="margin:0" title="Imprimer la date"><input type="checkbox" id="avecDate" data-reglage></label>
+          <button class="choix" id="btnDate" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <span id="txtDate">—</span><em class="badge" id="badgeDate">auto</em>
+          </button>
+        </div>
+        <div class="champDH">
+          <label class="interrupteur" style="margin:0" title="Imprimer l'heure"><input type="checkbox" id="avecHeure" data-reglage></label>
+          <button class="choix" id="btnHeure" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="txtHeure">—</span><em class="badge" id="badgeHeure">auto</em>
+          </button>
+        </div>
+        <div class="ligne deux"><span>Format</span>
+          <select id="formatDate" data-reglage>
+            <option value="court">31.12.2026</option>
+            <option value="moyen">31 déc. 2026</option>
+            <option value="long">jeudi 31 décembre 2026</option>
+          </select>
+        </div>
+        <label class="interrupteur"><span>Date et heure sur une ligne</span><input type="checkbox" id="memeLigne" data-reglage></label>
+        <p class="aide"><b>auto</b> = le moment de l'impression. Touche la date ou l'heure pour en choisir une autre.</p>
       </div>
     </details>
 
-    <details class="carte" open>
-      <summary>Texte</summary>
-      <div class="cases">
-        <label><input type="checkbox" id="avecHeure" data-reglage> Heure</label>
-        <label><input type="checkbox" id="avecDate" data-reglage> Date</label>
-        <label><input type="checkbox" id="memeLigne" data-reglage> Sur une ligne</label>
-      </div>
-      <div class="champ"><span>Format de date</span>
-        <select id="formatDate" data-reglage>
-          <option value="court">31.12.2026</option>
-          <option value="long">jeudi 31 décembre 2026</option>
-          <option value="moyen">31 déc. 2026</option>
-        </select>
-      </div>
-      <textarea id="lignesLibres" placeholder="Lignes libres (une par ligne)" data-reglage></textarea>
-      <div class="champ"><span>Position</span>
-        <span class="segment" id="segPosition"><button data-valeur="dessous" class="actif">Sous l'image</button><button data-valeur="dessus">Au-dessus</button></span>
-      </div>
-      <div class="champ"><span>Alignement</span>
-        <span class="segment" id="segAlignement"><button data-valeur="left" class="actif">Gauche</button><button data-valeur="center">Centre</button><button data-valeur="right">Droite</button></span>
-      </div>
-      <div class="champ"><span>Police</span>
-        <select id="police" data-reglage>
-          <option value="system-ui, 'Segoe UI', -apple-system, sans-serif">Moderne</option>
-          <option value="Georgia, 'Times New Roman', serif">Classique</option>
-          <option value="Consolas, Menlo, 'Courier New', monospace">Machine à écrire</option>
-          <option value="'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive">Manuscrite</option>
-        </select>
-        <input type="number" id="tailleTexte" min="12" max="80" value="21" style="width:64px" data-reglage> px
-        <label><input type="checkbox" id="gras" data-reglage> Gras</label>
+    <details class="section" open>
+      <summary><svg class="ic" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+        Texte<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <textarea id="lignesLibres" placeholder="Écris ton texte ici (une ligne par ligne)" data-reglage></textarea>
+        <div class="ligne deux"><span>Position</span>
+          <div class="segment" id="segPosition"><button data-valeur="dessous" class="actif">Sous l'image</button><button data-valeur="dessus">Au-dessus</button></div>
+        </div>
+        <div class="ligne deux"><span>Alignement</span>
+          <div class="segment" id="segAlignement"><button data-valeur="left" class="actif">Gauche</button><button data-valeur="center">Centre</button><button data-valeur="right">Droite</button></div>
+        </div>
+        <div class="ligne deux"><span>Police</span>
+          <select id="police" data-reglage>
+            <option value="system-ui, 'Segoe UI', -apple-system, sans-serif">Moderne</option>
+            <option value="Georgia, 'Times New Roman', serif">Classique</option>
+            <option value="Consolas, Menlo, 'Courier New', monospace">Machine à écrire</option>
+            <option value="'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive">Manuscrite</option>
+          </select>
+        </div>
+        <div class="ligne"><span>Taille</span><input type="range" id="tailleTexte" min="12" max="80" value="21" data-reglage><output id="valTaille">21 px</output></div>
+        <label class="interrupteur"><span>Gras</span><input type="checkbox" id="gras" data-reglage></label>
       </div>
     </details>
 
-    <details class="carte">
-      <summary>Mise en forme</summary>
-      <div class="cases"><label><input type="checkbox" id="cadre" data-reglage> Cadre arrondi</label></div>
-      <div class="reglage"><span>Épaisseur</span><input type="range" id="epaisseurCadre" min="1" max="8" value="3" data-reglage><output id="valEp">3</output></div>
-      <div class="reglage"><span>Arrondi</span><input type="range" id="arrondi" min="0" max="40" value="14" data-reglage><output id="valArr">14</output></div>
-      <div class="reglage"><span>Marge haut</span><input type="range" id="margeHaut" min="0" max="20" value="0" data-reglage><output id="valMh">0 mm</output></div>
-      <div class="reglage"><span>Marge bas</span><input type="range" id="margeBas" min="0" max="20" value="2" data-reglage><output id="valMb">2 mm</output></div>
-    </details>
-
-    <details class="carte">
-      <summary>Modèles</summary>
-      <div class="ligneBoutons">
-        <input type="text" id="nomModele" placeholder="Nom (ex. Photo + date)" style="flex:1">
-        <button class="petit" id="btnEnregistrerModele">Enregistrer</button>
+    <details class="section">
+      <summary><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+        Modèles<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <div class="rangee">
+          <input type="text" id="nomModele" placeholder="Nom (ex. Photo + date)">
+          <button class="bouton petit" id="btnEnregistrerModele">Enregistrer</button>
+        </div>
+        <p class="aide">Un modèle garde tous les réglages (texte, date, cadre, rendu), sans la photo.</p>
+        <div class="liste" id="listeModeles"></div>
       </div>
-      <p class="aide">Un modèle garde tous les réglages (texte, cadre, rendu), sans la photo.</p>
-      <div class="liste" id="listeModeles"></div>
     </details>
 
-    <details class="carte">
-      <summary>Historique</summary>
-      <div class="liste" id="listeHistorique"></div>
+    <details class="section">
+      <summary><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        Historique<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu"><div class="liste" id="listeHistorique"></div></div>
     </details>
 
-    <details class="carte">
-      <summary>Bluetooth et journal</summary>
-      <div class="champ"><span>Paquets</span>
-        <select id="taillePaquet" data-reglage>
-          <option value="auto">Automatique</option>
-          <option value="180">180 octets</option>
-          <option value="100">100 octets</option>
-          <option value="20">20 octets (lent, sûr)</option>
-        </select>
+    <details class="section">
+      <summary><svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>
+        Bluetooth et journal<svg class="ic fleche" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="contenu">
+        <div class="ligne deux"><span>Paquets</span>
+          <select id="taillePaquet" data-reglage>
+            <option value="auto">Automatique</option>
+            <option value="180">180 octets</option>
+            <option value="100">100 octets</option>
+            <option value="20">20 octets (lent, sûr)</option>
+          </select>
+        </div>
+        <p class="aide">L'imprimante n'accepte qu'un appareil à la fois : déconnecte LightBlue ou l'autre appareil.
+          Sur iPhone, ouvre cette app dans <b>Bluefy</b> (Safari ne gère pas le Bluetooth).</p>
+        <div id="journal"></div>
       </div>
-      <p class="aide">Le C3 n'accepte qu'une connexion à la fois : déconnecte LightBlue ou l'autre appareil.
-        Sur iPhone, ouvre cette app dans <b>Bluefy</b> (Safari ne gère pas le Bluetooth).</p>
-      <div id="journal"></div>
     </details>
-  </section>
-</main>
+  </aside>
+</div>
+
+<!-- ===================== Fenêtres : calendrier et heure ===================== -->
+<div class="voile" id="voile">
+  <div class="feuille" id="feuilleCalendrier" role="dialog" aria-label="Choisir la date">
+    <div class="teteMois">
+      <button class="bouton petit" id="btnMoisPrec" title="Mois précédent">‹</button>
+      <b id="titreMois"></b>
+      <button class="bouton petit" id="btnMoisSuiv" title="Mois suivant">›</button>
+    </div>
+    <div class="semaine"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="jours" id="joursCal"></div>
+    <div class="piedFeuille">
+      <button class="bouton" id="btnDateAuto">Automatique</button>
+      <button class="bouton" id="btnFermerCal">Fermer</button>
+    </div>
+  </div>
+
+  <div class="feuille" id="feuilleHeure" role="dialog" aria-label="Choisir l'heure">
+    <h3>Heure</h3>
+    <div class="roues">
+      <div class="bande"></div>
+      <div class="roue" id="roueH"></div>
+      <span class="deuxPoints">:</span>
+      <div class="roue" id="roueM"></div>
+    </div>
+    <div class="piedFeuille">
+      <button class="bouton" id="btnHeureAuto">Auto</button>
+      <button class="bouton" id="btnMaintenant">Maintenant</button>
+      <button class="bouton principal" id="btnHeureOk">OK</button>
+    </div>
+  </div>
+</div>
 
 <div id="message"></div>
 
@@ -216,6 +459,7 @@ const LARGEUR_OCTETS = 48;
 const MAX_LIGNES     = 1600;     // 20 cm
 const OCTETS_PAR_S   = 960;      // 9600 bauds vers l'imprimante
 const MAX_HISTORIQUE = 10;
+const H_ROUE         = 40;       // hauteur d'une ligne des roues de l'heure (px)
 
 // =====================================================================
 // Variables globales
@@ -228,6 +472,7 @@ let donneesTicket = null;    // octets 1 bit prêts à envoyer
 let hauteurTicket = 0;
 let positionTexte = "dessous";
 let alignement = "left";
+let vue = 1;                 // agrandissement de l'affichage (pas de l'impression)
 
 let appareil = null, carDonnees = null, carEtat = null;
 let connexionEnCours = false, envoiEnCours = false, arretDemande = false;
@@ -238,6 +483,7 @@ const apercu = document.getElementById("apercu");
 const ctx = apercu.getContext("2d");
 
 function el(id) { return document.getElementById(id); }
+function deuxChiffres(n) { return String(n).padStart(2, "0"); }
 
 function noter(texte) {
   const j = el("journal");
@@ -257,40 +503,60 @@ function message(texte) {
 function majStatut(texte, couleur) {
   el("statut").textContent = texte;
   el("voyant").style.background = "var(--" + couleur + ")";
+  el("voyant").style.boxShadow = couleur == "gris" ? "none" : "0 0 8px var(--" + couleur + ")";
 }
 
 function majBoutons() {
   el("btnConnecter").disabled = connexionEnCours;
-  el("btnConnecter").textContent = carDonnees ? "Déconnecter" : (connexionEnCours ? "Connexion…" : "Connecter");
+  el("txtConnecter").textContent = carDonnees ? "Déconnecter" : (connexionEnCours ? "Connexion…" : "Connecter");
+  el("btnConnecter").classList.toggle("principal", !carDonnees);
   el("btnImprimer").disabled = !(carDonnees && donneesTicket && !envoiEnCours);
+  let aide = "";
+  if (!carDonnees) aide = "Connecte d'abord l'imprimante";
+  else if (envoiEnCours) aide = "Envoi en cours…";
+  else if (!donneesTicket) aide = "Ajoute une photo ou du texte";
+  else aide = "Prête à imprimer";
+  el("aideImpr").textContent = aide;
 }
+
+function majProgression(pourcent) { el("progression").style.width = pourcent + "%"; }
 
 // =====================================================================
 // 1. Image : chargement, rotation, déplacement, zoom
 // =====================================================================
 el("zone").addEventListener("click", function () { el("fichier").click(); });
 el("fichier").addEventListener("change", function (e) { if (e.target.files[0]) chargerFichier(e.target.files[0]); });
-el("zone").addEventListener("dragover", function (e) { e.preventDefault(); this.classList.add("survol"); });
-el("zone").addEventListener("dragleave", function () { this.classList.remove("survol"); });
-el("zone").addEventListener("drop", function (e) {
-  e.preventDefault(); this.classList.remove("survol");
-  if (e.dataTransfer.files[0]) chargerFichier(e.dataTransfer.files[0]);
-});
+
+// Glisser-déposer sur la zone photo ou sur le ticket
+function brancherDepot(cible, classe) {
+  cible.addEventListener("dragover", function (e) { e.preventDefault(); cible.classList.add(classe); });
+  cible.addEventListener("dragleave", function () { cible.classList.remove(classe); });
+  cible.addEventListener("drop", function (e) {
+    e.preventDefault(); cible.classList.remove(classe);
+    if (e.dataTransfer.files[0]) chargerFichier(e.dataTransfer.files[0]);
+  });
+}
+brancherDepot(el("zone"), "survol");
+brancherDepot(el("espace"), "survol");
+
 document.addEventListener("paste", function (e) {
+  if (!e.clipboardData) return;
   for (const objet of e.clipboardData.items) {
     if (objet.type.startsWith("image/")) { chargerFichier(objet.getAsFile()); return; }
   }
 });
 
 function chargerFichier(f) {
+  if (!f || !f.type.startsWith("image/")) { message("Ce fichier n'est pas une image"); return; }
   const img = new Image();
   img.onload = function () {
     imageOriginale = img;
     rotation = 0; decalX = 0; decalY = 0;
     el("zoom").value = 1;
     preparerSource();
-    el("zone").textContent = "📷 " + (f.name || "Image collée") + " (toucher pour changer)";
+    el("nomImage").textContent = f.name || "Image collée";
   };
+  img.onerror = function () { message("Image illisible"); };
   img.src = URL.createObjectURL(f);
 }
 
@@ -309,37 +575,47 @@ function preparerSource() {
   demanderRendu();
 }
 
-el("btnRotation").addEventListener("click", function () { rotation = (rotation + 1) % 4; decalX = 0; decalY = 0; preparerSource(); });
+el("btnRotation").addEventListener("click", function () {
+  if (!imageOriginale) return;
+  rotation = (rotation + 1) % 4; decalX = 0; decalY = 0; preparerSource();
+});
 el("btnCentrer").addEventListener("click", function () { decalX = 0; decalY = 0; el("zoom").value = 1; demanderRendu(); });
 el("btnRetirer").addEventListener("click", function () {
   imageOriginale = null; el("fichier").value = "";
-  el("zone").textContent = "📷 Choisir une photo, la déposer ici ou la coller (Ctrl+V)";
+  el("nomImage").textContent = "Choisir une photo…";
   preparerSource();
 });
+el("btnReinitImage").addEventListener("click", function () {
+  el("luminosite").value = 0; el("contraste").value = 1.25; el("gamma").value = 0.7; el("tramage").value = "fs";
+  demanderRendu();
+});
+
+// Ticket vide : toucher le ticket ouvre le choix de photo
+apercu.addEventListener("click", function () { if (!donneesTicket) el("fichier").click(); });
 
 // Déplacement au doigt / à la souris, zoom au pincement ou à la molette
 const pointeurs = {};
 let ecartDepart = 0, zoomDepart = 1;
 
 apercu.addEventListener("pointerdown", function (e) {
+  if (!imageSource) return;
   apercu.setPointerCapture(e.pointerId);
   pointeurs[e.pointerId] = { x: e.clientX, y: e.clientY };
-  const ids = Object.keys(pointeurs);
-  if (ids.length == 2) {
+  if (Object.keys(pointeurs).length == 2) {
     ecartDepart = distancePointeurs();
     zoomDepart = Number(el("zoom").value);
   }
 });
 apercu.addEventListener("pointermove", function (e) {
   if (!pointeurs[e.pointerId] || !imageSource) return;
-  const ids = Object.keys(pointeurs);
+  const nb = Object.keys(pointeurs).length;
   const echelle = apercu.width / apercu.clientWidth;   // points du ticket par pixel d'écran
-  if (ids.length == 1) {
+  if (nb == 1) {
     decalX += (e.clientX - pointeurs[e.pointerId].x) * echelle;
     decalY += (e.clientY - pointeurs[e.pointerId].y) * echelle;
   }
   pointeurs[e.pointerId] = { x: e.clientX, y: e.clientY };
-  if (ids.length == 2 && ecartDepart > 0) {
+  if (nb == 2 && ecartDepart > 0) {
     el("zoom").value = Math.min(4, Math.max(1, zoomDepart * distancePointeurs() / ecartDepart));
   }
   demanderRendu();
@@ -359,18 +635,184 @@ function distancePointeurs() {
   return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
 }
 
+// Agrandissement de l'affichage (ne change pas le ticket imprimé)
+function majVue() {
+  apercu.style.setProperty("--vue", vue);
+  apercu.style.imageRendering = vue > 1 ? "pixelated" : "auto";
+  el("valVue").textContent = Math.round(vue * 100) + " %";
+}
+el("btnVueMoins").addEventListener("click", function () { vue = Math.max(0.5, vue - 0.25); majVue(); });
+el("btnVuePlus").addEventListener("click", function () { vue = Math.min(3, vue + 0.25); majVue(); });
+el("btnVue100").addEventListener("click", function () { vue = 1; majVue(); });
+
 // =====================================================================
-// 2. Texte
+// 2. Date et heure : automatiques (moment de l'impression) ou choisies
+// =====================================================================
+function dateUtilisee() {
+  const v = el("dateChoisie").value;
+  if (v) {
+    const p = v.split("-");
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  return new Date();
+}
+
+function heureUtilisee() {
+  const v = el("heureChoisie").value;
+  if (v) return v;
+  const n = new Date();
+  return deuxChiffres(n.getHours()) + ":" + deuxChiffres(n.getMinutes());
+}
+
+function texteDate(d) {
+  const format = el("formatDate").value;
+  if (format == "long") return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  if (format == "moyen") return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  return deuxChiffres(d.getDate()) + "." + deuxChiffres(d.getMonth() + 1) + "." + d.getFullYear();
+}
+
+function majChampsDateHeure() {
+  const dateAuto = !el("dateChoisie").value, heureAuto = !el("heureChoisie").value;
+  const d = dateUtilisee();
+  let txt = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  if (dateAuto) txt = "Aujourd'hui · " + txt;
+  el("txtDate").textContent = txt;
+  el("txtHeure").textContent = heureAuto ? "Maintenant · " + heureUtilisee() : heureUtilisee();
+  el("badgeDate").textContent = dateAuto ? "auto" : "fixée";
+  el("badgeDate").classList.toggle("fixe", !dateAuto);
+  el("badgeHeure").textContent = heureAuto ? "auto" : "fixée";
+  el("badgeHeure").classList.toggle("fixe", !heureAuto);
+}
+
+// ---------- Fenêtres ----------
+function ouvrirFeuille(id) {
+  document.querySelectorAll(".feuille").forEach(function (f) { f.classList.remove("ouverte"); });
+  el(id).classList.add("ouverte");
+  el("voile").classList.add("ouvert");
+}
+function fermerFeuille() {
+  el("voile").classList.remove("ouvert");
+  document.querySelectorAll(".feuille").forEach(function (f) { f.classList.remove("ouverte"); });
+}
+el("voile").addEventListener("click", function (e) { if (e.target === el("voile")) fermerFeuille(); });
+document.addEventListener("keydown", function (e) { if (e.key == "Escape") fermerFeuille(); });
+
+// ---------- Calendrier ----------
+let moisCal = new Date();
+
+function memeJour(d, a, m, j) { return d.getFullYear() == a && d.getMonth() == m && d.getDate() == j; }
+
+function dessinerCalendrier() {
+  const a = moisCal.getFullYear(), m = moisCal.getMonth();
+  el("titreMois").textContent = new Date(a, m, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const grille = el("joursCal");
+  grille.innerHTML = "";
+  const decalage = (new Date(a, m, 1).getDay() + 6) % 7;   // lundi = première colonne
+  const nbJours = new Date(a, m + 1, 0).getDate();
+  const choisie = dateUtilisee(), aujourdhui = new Date();
+  for (let i = 0; i < decalage; i++) grille.append(document.createElement("span"));
+  for (let j = 1; j <= nbJours; j++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = j;
+    if (memeJour(aujourdhui, a, m, j)) b.classList.add("aujourdhui");
+    if (memeJour(choisie, a, m, j)) b.classList.add("choisi");
+    b.addEventListener("click", function () {
+      // Aujourd'hui = automatique (suit le jour de l'impression)
+      el("dateChoisie").value = memeJour(aujourdhui, a, m, j) ? "" : a + "-" + deuxChiffres(m + 1) + "-" + deuxChiffres(j);
+      el("avecDate").checked = true;
+      fermerFeuille();
+      majChampsDateHeure();
+      demanderRendu();
+    });
+    grille.append(b);
+  }
+}
+
+el("btnDate").addEventListener("click", function () {
+  const d = dateUtilisee();
+  moisCal = new Date(d.getFullYear(), d.getMonth(), 1);
+  dessinerCalendrier();
+  ouvrirFeuille("feuilleCalendrier");
+});
+el("btnMoisPrec").addEventListener("click", function () { moisCal = new Date(moisCal.getFullYear(), moisCal.getMonth() - 1, 1); dessinerCalendrier(); });
+el("btnMoisSuiv").addEventListener("click", function () { moisCal = new Date(moisCal.getFullYear(), moisCal.getMonth() + 1, 1); dessinerCalendrier(); });
+el("btnDateAuto").addEventListener("click", function () {
+  el("dateChoisie").value = "";
+  el("avecDate").checked = true;
+  fermerFeuille(); majChampsDateHeure(); demanderRendu();
+});
+el("btnFermerCal").addEventListener("click", fermerFeuille);
+
+// ---------- Roues de l'heure ----------
+function remplirRoue(id, nombre) {
+  const roue = el(id);
+  roue.append(Object.assign(document.createElement("div"), { className: "cale" }));
+  for (let i = 0; i < nombre; i++) {
+    const item = document.createElement("div");
+    item.className = "item";
+    item.textContent = deuxChiffres(i);
+    item.addEventListener("click", function () { roue.scrollTo({ top: i * H_ROUE, behavior: "smooth" }); });
+    roue.append(item);
+  }
+  roue.append(Object.assign(document.createElement("div"), { className: "cale" }));
+  roue.addEventListener("scroll", function () { marquerRoue(roue); });
+}
+
+function indexRoue(roue) {
+  const nombre = roue.querySelectorAll(".item").length;
+  return Math.min(nombre - 1, Math.max(0, Math.round(roue.scrollTop / H_ROUE)));
+}
+
+function marquerRoue(roue) {
+  const k = indexRoue(roue);
+  roue.querySelectorAll(".item").forEach(function (item, i) { item.classList.toggle("choisi", i == k); });
+}
+
+function placerRoues(h, m, doux) {
+  const comportement = doux ? "smooth" : "auto";
+  el("roueH").scrollTo({ top: h * H_ROUE, behavior: comportement });
+  el("roueM").scrollTo({ top: m * H_ROUE, behavior: comportement });
+  marquerRoue(el("roueH")); marquerRoue(el("roueM"));
+}
+
+remplirRoue("roueH", 24);
+remplirRoue("roueM", 60);
+
+el("btnHeure").addEventListener("click", function () {
+  const p = heureUtilisee().split(":");
+  const h = Number(p[0]) || 0, m = Number(p[1]) || 0;
+  ouvrirFeuille("feuilleHeure");
+  requestAnimationFrame(function () { placerRoues(h, m, false); });
+});
+el("btnMaintenant").addEventListener("click", function () {
+  const n = new Date();
+  placerRoues(n.getHours(), n.getMinutes(), true);
+});
+el("btnHeureOk").addEventListener("click", function () {
+  el("heureChoisie").value = deuxChiffres(indexRoue(el("roueH"))) + ":" + deuxChiffres(indexRoue(el("roueM")));
+  el("avecHeure").checked = true;
+  fermerFeuille(); majChampsDateHeure(); demanderRendu();
+});
+el("btnHeureAuto").addEventListener("click", function () {
+  el("heureChoisie").value = "";
+  el("avecHeure").checked = true;
+  fermerFeuille(); majChampsDateHeure(); demanderRendu();
+});
+
+// En automatique, l'aperçu suit l'horloge
+setInterval(function () {
+  majChampsDateHeure();
+  const suitHorloge = (el("avecHeure").checked && !el("heureChoisie").value) || (el("avecDate").checked && !el("dateChoisie").value);
+  if (suitHorloge && !envoiEnCours) demanderRendu();
+}, 15000);
+
+// =====================================================================
+// 3. Texte
 // =====================================================================
 function lignesTexte() {
-  const maintenant = new Date();
-  const heure = maintenant.toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" });
-  let date = maintenant.toLocaleDateString("fr-CH");
-  if (el("formatDate").value == "long")
-    date = maintenant.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  if (el("formatDate").value == "moyen")
-    date = maintenant.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-
+  const heure = heureUtilisee();
+  const date = texteDate(dateUtilisee());
   const lignes = [];
   const avecHeure = el("avecHeure").checked, avecDate = el("avecDate").checked;
   if (avecHeure && avecDate && el("memeLigne").checked) lignes.push(heure + "   " + date);
@@ -402,7 +844,7 @@ function couperLignes(lignes, largeur) {
 }
 
 // =====================================================================
-// 3. Composition du ticket (aperçu = exactement ce qui sera imprimé)
+// 4. Composition du ticket (aperçu = exactement ce qui sera imprimé)
 // =====================================================================
 function demanderRendu() {
   if (renduPrevu) return;
@@ -412,6 +854,7 @@ function demanderRendu() {
 
 function composerTicket() {
   majValeurs();
+  majChampsDateHeure();
   const avecCadre = el("cadre").checked;
   const epaisseur = Number(el("epaisseurCadre").value);
   const pad = avecCadre ? epaisseur + 6 : 0;            // espace entre cadre et contenu
@@ -438,12 +881,17 @@ function composerTicket() {
 
   if (hImg == 0 && lignes.length == 0) {
     donneesTicket = null; hauteurTicket = 0;
-    apercu.width = LARGEUR_PX; apercu.height = 120;
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, LARGEUR_PX, 120);
-    el("infos").textContent = "Ajoute une image ou du texte.";
+    apercu.width = LARGEUR_PX; apercu.height = 160;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, LARGEUR_PX, 160);
+    el("vide").style.display = "flex";
+    apercu.style.cursor = "pointer";
+    el("infos").textContent = "Ticket vide";
     majBoutons();
+    sauverReglages();
     return;
   }
+  el("vide").style.display = "none";
+  apercu.style.cursor = imageSource ? "" : "default";
 
   const hauteur = Math.min(MAX_LIGNES, hImg + fixe);
   apercu.width = LARGEUR_PX;
@@ -506,7 +954,7 @@ function composerTicket() {
   hauteurTicket = hauteur;
 
   const secondes = Math.round(donnees.length / OCTETS_PAR_S);
-  el("infos").textContent = Math.round(hauteur / 8) + " mm de ticket · impression ≈ " + secondes + " s";
+  el("infos").textContent = Math.round(hauteur / 8) + " mm de ticket · ≈ " + secondes + " s";
   majBoutons();
   sauverReglages();
 }
@@ -577,7 +1025,7 @@ function tramerPhoto(w, h) {
 // Valeurs affichées à côté des curseurs
 function majValeurs() {
   el("valHauteur").textContent = el("hauteurAuto").checked ? "auto" : el("hauteurCadre").value + " mm";
-  el("valZoom").textContent = Number(el("zoom").value).toFixed(1);
+  el("valZoom").textContent = Number(el("zoom").value).toFixed(1) + "×";
   el("valLum").textContent = el("luminosite").value;
   el("valCon").textContent = Number(el("contraste").value).toFixed(2);
   el("valGam").textContent = Number(el("gamma").value).toFixed(2);
@@ -585,11 +1033,12 @@ function majValeurs() {
   el("valArr").textContent = el("arrondi").value;
   el("valMh").textContent = el("margeHaut").value + " mm";
   el("valMb").textContent = el("margeBas").value + " mm";
+  el("valTaille").textContent = el("tailleTexte").value + " px";
 }
 
 // Tout changement de réglage redessine le ticket
 document.querySelectorAll("input, select, textarea").forEach(function (champ) {
-  if (champ.id == "fichier" || champ.id == "nomModele") return;
+  if (champ.id == "fichier" || champ.id == "nomModele" || champ.type == "hidden") return;
   champ.addEventListener("input", demanderRendu);
   champ.addEventListener("change", demanderRendu);
 });
@@ -612,7 +1061,7 @@ brancherSegment("segPosition", function (v) { positionTexte = v; });
 brancherSegment("segAlignement", function (v) { alignement = v; });
 
 // =====================================================================
-// 4. Réglages, modèles et historique (gardés sur cet appareil)
+// 5. Réglages, modèles et historique (gardés sur cet appareil)
 // =====================================================================
 function lireReglages() {
   const r = { positionTexte: positionTexte, alignement: alignement };
@@ -631,6 +1080,7 @@ function appliquerReglages(r) {
   });
   if (r.positionTexte) { positionTexte = r.positionTexte; choisirSegment("segPosition", positionTexte); }
   if (r.alignement) { alignement = r.alignement; choisirSegment("segAlignement", alignement); }
+  majChampsDateHeure();
   demanderRendu();
 }
 
@@ -650,6 +1100,7 @@ el("btnEnregistrerModele").addEventListener("click", function () {
   afficherModeles();
   message("Modèle « " + nom + " » enregistré");
 });
+el("nomModele").addEventListener("keydown", function (e) { if (e.key == "Enter") el("btnEnregistrerModele").click(); });
 
 function afficherModeles() {
   const liste = el("listeModeles");
@@ -658,18 +1109,18 @@ function afficherModeles() {
   modeles.forEach(function (m) {
     const ligne = document.createElement("div");
     ligne.className = "element";
-    ligne.innerHTML = "<span></span>";
-    ligne.querySelector("span").textContent = m.nom;
+    const nom = document.createElement("span");
+    nom.textContent = m.nom;
     const appliquer = document.createElement("button");
-    appliquer.className = "petit"; appliquer.textContent = "Utiliser";
+    appliquer.className = "bouton petit"; appliquer.textContent = "Utiliser";
     appliquer.onclick = function () { appliquerReglages(m.reglages); message("Modèle « " + m.nom + " »"); };
     const suppr = document.createElement("button");
-    suppr.className = "petit"; suppr.textContent = "✕";
+    suppr.className = "bouton petit"; suppr.textContent = "✕"; suppr.title = "Supprimer le modèle";
     suppr.onclick = function () {
       localStorage.setItem("modelesTicket", JSON.stringify(lireListe("modelesTicket").filter(function (x) { return x.nom != m.nom; })));
       afficherModeles();
     };
-    ligne.append(appliquer, suppr);
+    ligne.append(nom, appliquer, suppr);
     liste.append(ligne);
   });
 }
@@ -694,8 +1145,11 @@ function ajouterHistorique(donnees, hauteur) {
   historique.unshift({ quand: new Date().toLocaleString("fr-CH"), hauteur: hauteur,
                        donnees: versBase64(donnees), vignette: mini.toDataURL("image/png") });
   while (historique.length > MAX_HISTORIQUE) historique.pop();
-  try { localStorage.setItem("historiqueTicket", JSON.stringify(historique)); }
-  catch (e) { historique.pop(); localStorage.setItem("historiqueTicket", JSON.stringify(historique)); }
+  // Si la mémoire du navigateur est pleine, on garde moins de tickets
+  while (historique.length > 0) {
+    try { localStorage.setItem("historiqueTicket", JSON.stringify(historique)); break; }
+    catch (e) { historique.pop(); }
+  }
   afficherHistorique();
 }
 
@@ -706,11 +1160,11 @@ function afficherHistorique() {
   historique.forEach(function (t) {
     const ligne = document.createElement("div");
     ligne.className = "element";
-    const img = document.createElement("img"); img.src = t.vignette;
+    const img = document.createElement("img"); img.src = t.vignette; img.alt = "";
     const txt = document.createElement("span");
     txt.textContent = t.quand + " · " + Math.round(t.hauteur / 8) + " mm";
     const bouton = document.createElement("button");
-    bouton.className = "petit"; bouton.textContent = "Réimprimer";
+    bouton.className = "bouton petit"; bouton.textContent = "Réimprimer";
     bouton.onclick = function () {
       if (!carDonnees) { message("Connecte d'abord l'imprimante"); return; }
       envoyerTicket(depuisBase64(t.donnees), t.hauteur, false);
@@ -721,7 +1175,7 @@ function afficherHistorique() {
 }
 
 // =====================================================================
-// 5. Bluetooth
+// 6. Bluetooth
 // =====================================================================
 el("btnConnecter").addEventListener("click", async function () {
   if (!navigator.bluetooth) {
@@ -781,7 +1235,7 @@ async function quandDeconnecte() {
     catch (err) { noter("Essai " + essai + " échoué : " + err.message); }
   }
   majStatut("Déconnectée", "gris");
-  noter("Reconnexion impossible : clique sur Connecter.");
+  noter("Reconnexion impossible : touche Connecter.");
 }
 
 function quandEtatRecu(e) {
@@ -808,7 +1262,6 @@ async function envoyerTicket(donnees, hauteur, garder) {
   envoiEnCours = true;
   arretDemande = false;
   majBoutons();
-  const barre = el("progression");
   const choix = el("taillePaquet").value;
   let taille = (choix == "auto") ? 180 : Number(choix);
   const entete = new Uint8Array([0x54, 0x4B, 0x01, LARGEUR_OCTETS, hauteur & 0xFF, hauteur >> 8, 0, 0]);
@@ -829,12 +1282,12 @@ async function envoyerTicket(donnees, hauteur, garder) {
         continue;
       }
       pos += taille;
-      barre.value = Math.min(100, Math.round(pos * 100 / donnees.length));
+      majProgression(Math.min(100, Math.round(pos * 100 / donnees.length)));
     }
     if (arretDemande) noter("Envoi arrêté : le C3 a signalé un problème.");
     else {
       reussi = true;
-      barre.value = 100;
+      majProgression(100);
       noter("Envoyé en " + ((performance.now() - debut) / 1000).toFixed(1) + " s.");
     }
   } catch (err) {
@@ -844,7 +1297,7 @@ async function envoyerTicket(donnees, hauteur, garder) {
   envoiEnCours = false;
   majBoutons();
   if (reussi && garder) ajouterHistorique(donnees, hauteur);
-  setTimeout(function () { barre.value = 0; }, 3000);
+  setTimeout(function () { majProgression(0); }, 3000);
 }
 
 async function ecrire(octets) {
@@ -856,18 +1309,19 @@ async function ecrire(octets) {
 }
 
 // =====================================================================
-// 6. Démarrage
+// 7. Démarrage
 // =====================================================================
 el("btnTheme").addEventListener("click", function () {
-  document.body.classList.toggle("sombre");
-  localStorage.setItem("themeTicket", document.body.classList.contains("sombre") ? "sombre" : "clair");
+  document.body.classList.toggle("clair");
+  localStorage.setItem("themeTicket", document.body.classList.contains("clair") ? "clair" : "sombre");
 });
-const theme = localStorage.getItem("themeTicket");
-if (theme == "sombre" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches)) document.body.classList.add("sombre");
+if (localStorage.getItem("themeTicket") == "clair") document.body.classList.add("clair");
 
 try { appliquerReglages(JSON.parse(localStorage.getItem("reglagesTicket"))); } catch (e) {}
 afficherModeles();
 afficherHistorique();
+majVue();
+majChampsDateHeure();
 demanderRendu();
 majBoutons();
 if (!navigator.bluetooth) noter("Ce navigateur ne gère pas le Bluetooth : Chrome / Edge sur PC, Bluefy sur iPhone.");
