@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Imprimante-Tickets : envoyer une image</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; max-width: 760px; margin: 20px auto; padding: 0 12px; background: #f4f4f4; }
+  h1 { font-size: 20px; }
+  .bloc { background: #fff; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+  button { font-size: 15px; padding: 8px 16px; margin-right: 8px; cursor: pointer; }
+  button:disabled { cursor: default; }
+  label { margin-right: 14px; }
+  #apercu { border: 1px solid #999; background: #fff; image-rendering: pixelated; max-width: 384px; }
+  #journal { font-family: Consolas, monospace; font-size: 13px; background: #111; color: #9f9; padding: 8px; height: 180px; overflow-y: auto; white-space: pre-wrap; }
+  progress { width: 100%; }
+  .info { color: #555; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>🖨️ Imprimante-Tickets : envoyer une image</h1>
+
+<div class="bloc">
+  <b>1. Image</b><br><br>
+  <input type="file" id="fichier" accept="image/*"><br><br>
+  <label>Luminosité <input type="range" id="luminosite" min="-100" max="100" value="0"></label>
+  <label>Contraste <input type="range" id="contraste" min="-100" max="100" value="0"></label>
+  <label><input type="checkbox" id="tramage" checked> Tramage (gris)</label><br><br>
+  <b>Texte sous l'image</b> (aligné à gauche ; l'heure et la date sont prises au moment d'imprimer)<br>
+  <label><input type="checkbox" id="avecHeure"> Heure</label>
+  <label><input type="checkbox" id="avecDate"> Date</label>
+  <label><input type="checkbox" id="avecLigne"> Ligne libre</label>
+  <input type="text" id="ligneLibre" size="30" placeholder="ton texte"><br>
+  <label>Taille du texte <input type="number" id="tailleTexte" min="12" max="60" value="21"> px</label>
+  <p class="info" id="taille">Aucune image (tu peux aussi imprimer seulement du texte).</p>
+  <canvas id="apercu" width="384" height="10"></canvas>
+</div>
+
+<div class="bloc">
+  <b>2. Bluetooth</b><br><br>
+  <button id="btnConnecter">Connecter</button>
+  <button id="btnImprimer" disabled>Imprimer</button>
+  <label>Taille des paquets
+    <select id="taillePaquet">
+      <option value="180" selected>180 octets</option>
+      <option value="100">100 octets</option>
+      <option value="20">20 octets (lent, sûr)</option>
+    </select>
+  </label>
+  <p class="info">Déconnecte d'abord LightBlue sur l'iPhone : le C3 n'accepte qu'une connexion à la fois.</p>
+  <progress id="progression" value="0" max="100"></progress>
+  <div id="journal"></div>
+</div>
+
+<script>
+// ---------- Réglages (identiques au programme du C3) ----------
+const NOM_BLE       = "Imprimante-Tickets";
+const UUID_SERVICE  = "4b9131c3-c9c5-4a1d-9c7a-1a2b3c4d5e01";
+const UUID_DONNEES  = "4b9131c3-c9c5-4a1d-9c7a-1a2b3c4d5e02";
+const UUID_ETAT     = "4b9131c3-c9c5-4a1d-9c7a-1a2b3c4d5e03";
+const LARGEUR_PX    = 384;
+const LARGEUR_OCTETS = 48;
+const MAX_LIGNES    = 1600;
+
+// ---------- Variables globales ----------
+let imageSource = null;     // image chargée
+let donneesImage = null;    // octets 1 bit, prêts à envoyer
+let hauteur = 0;
+let carDonnees = null;
+let carEtat = null;
+let appareil = null;
+let envoiEnCours = false;
+let arretDemande = false;   // le C3 a répondu INCOMPLET, ERREUR ou OCCUPE
+let connexionEnCours = false;
+
+const apercu = document.getElementById("apercu");
+const ctx = apercu.getContext("2d");
+
+function noter(texte) {
+  const j = document.getElementById("journal");
+  const heure = new Date().toLocaleTimeString();
+  j.textContent += heure + "  " + texte + "\n";
+  j.scrollTop = j.scrollHeight;
+}
+
+function majBoutons() {
+  document.getElementById("btnConnecter").disabled = connexionEnCours || carDonnees != null;
+  document.getElementById("btnImprimer").disabled = !(carDonnees && donneesImage && !envoiEnCours);
+}
+
+// ---------- 1. Image : chargement et conversion en noir et blanc ----------
+document.getElementById("fichier").addEventListener("change", function (e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = function () { imageSource = img; convertirImage(); };
+  img.src = URL.createObjectURL(f);
+});
+document.getElementById("luminosite").addEventListener("input", convertirImage);
+document.getElementById("contraste").addEventListener("input", convertirImage);
+document.getElementById("tramage").addEventListener("change", convertirImage);
+for (const id of ["avecHeure", "avecDate", "avecLigne", "tailleTexte"])
+  document.getElementById(id).addEventListener("change", convertirImage);
+document.getElementById("ligneLibre").addEventListener("input", function () {
+  document.getElementById("avecLigne").checked = this.value.trim() !== "";
+  convertirImage();
+});
+
+// Lignes de texte cochées, dans l'ordre : heure, date, ligne libre
+function lignesTexte() {
+  const maintenant = new Date();
+  const lignes = [];
+  if (document.getElementById("avecHeure").checked)
+    lignes.push(maintenant.toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" }));
+  if (document.getElementById("avecDate").checked)
+    lignes.push(maintenant.toLocaleDateString("fr-CH"));                 // 31.12.2026
+  const libre = document.getElementById("ligneLibre").value.trim();
+  if (document.getElementById("avecLigne").checked && libre !== "") lignes.push(libre);
+  return lignes;
+}
+
+function convertirImage() {
+  const lignes = lignesTexte();
+  if (!imageSource && lignes.length == 0) {
+    donneesImage = null; hauteur = 0;
+    document.getElementById("taille").textContent = "Aucune image (tu peux aussi imprimer seulement du texte).";
+    majBoutons();
+    return;
+  }
+
+  // Hauteur de l'image, puis du bloc de texte en dessous
+  let hImg = 0;
+  if (imageSource) hImg = Math.max(1, Math.round(imageSource.height * LARGEUR_PX / imageSource.width));
+  const taillePolice = Number(document.getElementById("tailleTexte").value) || 21;
+  const interligne = Math.round(taillePolice * 1.25);
+  const hTexte = lignes.length ? 8 + lignes.length * interligne + 4 : 0;
+  if (hImg + hTexte > MAX_LIGNES) hImg = Math.max(0, MAX_LIGNES - hTexte);
+  hauteur = Math.min(MAX_LIGNES, hImg + hTexte);
+
+  apercu.width = LARGEUR_PX;
+  apercu.height = hauteur;
+  ctx.fillStyle = "#fff";                     // fond blanc (images transparentes)
+  ctx.fillRect(0, 0, LARGEUR_PX, hauteur);
+  if (imageSource && hImg > 0) ctx.drawImage(imageSource, 0, 0, LARGEUR_PX, hImg);
+
+  ctx.fillStyle = "#000";
+  ctx.font = taillePolice + "px 'Segoe UI', sans-serif";
+  ctx.textBaseline = "top";
+  lignes.forEach(function (texte, k) {
+    ctx.fillText(texte, 4, hImg + 8 + k * interligne, LARGEUR_PX - 8);   // aligné à gauche
+  });
+
+  const pixels = ctx.getImageData(0, 0, LARGEUR_PX, hauteur);
+  const p = pixels.data;
+  const lum = Number(document.getElementById("luminosite").value);
+  const con = Number(document.getElementById("contraste").value);
+  const facteur = (259 * (con + 255)) / (255 * (259 - con));
+  const avecTramage = document.getElementById("tramage").checked;
+
+  // Niveaux de gris (0 = noir, 255 = blanc)
+  const gris = new Float32Array(LARGEUR_PX * hauteur);
+  for (let i = 0; i < gris.length; i++) {
+    let g = 0.299 * p[i * 4] + 0.587 * p[i * 4 + 1] + 0.114 * p[i * 4 + 2];
+    if (i < hImg * LARGEUR_PX) g = facteur * (g - 128) + 128 + lum;   // réglages : image seulement
+    gris[i] = Math.max(0, Math.min(255, g));
+  }
+
+  // Seuil, avec tramage de Floyd-Steinberg si coché
+  donneesImage = new Uint8Array(LARGEUR_OCTETS * hauteur);
+  for (let y = 0; y < hauteur; y++) {
+    for (let x = 0; x < LARGEUR_PX; x++) {
+      const i = y * LARGEUR_PX + x;
+      const ancien = gris[i];
+      const noir = ancien < 128;
+      if (avecTramage && y < hImg) {          // texte : seuil net, sans tramage
+        const erreur = ancien - (noir ? 0 : 255);
+        if (x + 1 < LARGEUR_PX) gris[i + 1] += erreur * 7 / 16;
+        if (y + 1 < hImg) {
+          if (x > 0) gris[i + LARGEUR_PX - 1] += erreur * 3 / 16;
+          gris[i + LARGEUR_PX] += erreur * 5 / 16;
+          if (x + 1 < LARGEUR_PX) gris[i + LARGEUR_PX + 1] += erreur * 1 / 16;
+        }
+      }
+      if (noir) donneesImage[y * LARGEUR_OCTETS + (x >> 3)] |= (0x80 >> (x & 7));   // bit à 1 = point noir
+      const v = noir ? 0 : 255;
+      p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v;
+      p[i * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+
+  const mm = (hauteur / 8).toFixed(0);       // 8 points par mm
+  document.getElementById("taille").textContent =
+    LARGEUR_PX + " × " + hauteur + " px, " + donneesImage.length + " octets, environ " + mm + " mm de ticket";
+  majBoutons();
+}
+
+// ---------- 2. Bluetooth ----------
+document.getElementById("btnConnecter").addEventListener("click", async function () {
+  if (!navigator.bluetooth) {
+    noter("Ce navigateur ne gère pas le Bluetooth : ouvre la page dans Chrome ou Edge.");
+    return;
+  }
+  if (connexionEnCours) return;            // un seul clic à la fois
+  if (carDonnees) { noter("Déjà connecté."); return; }
+  connexionEnCours = true;
+  document.getElementById("btnConnecter").disabled = true;
+  try {
+    noter("Recherche de " + NOM_BLE + "…");
+    appareil = await navigator.bluetooth.requestDevice({
+      filters: [{ name: NOM_BLE }],
+      optionalServices: [UUID_SERVICE]
+    });
+    appareil.addEventListener("gattserverdisconnected", function () {
+      carDonnees = null; carEtat = null; envoiEnCours = false;
+      noter("Déconnecté.");
+      majBoutons();
+    });
+    const serveur = await appareil.gatt.connect();
+    const service = await serveur.getPrimaryService(UUID_SERVICE);
+    carDonnees = await service.getCharacteristic(UUID_DONNEES);
+    carEtat = await service.getCharacteristic(UUID_ETAT);
+    carEtat.addEventListener("characteristicvaluechanged", function (e) {
+      const texte = new TextDecoder().decode(e.target.value);
+      noter("C3 : " + texte);
+      if (texte.startsWith("INCOMPLET") || texte.startsWith("ERREUR") || texte.startsWith("OCCUPE")) arretDemande = true;
+    });
+    await carEtat.startNotifications();
+    noter("Connecté à " + appareil.name + ".");
+  } catch (err) {
+    noter("Erreur de connexion : " + err.message);
+  }
+  connexionEnCours = false;
+  majBoutons();
+});
+
+document.getElementById("btnImprimer").addEventListener("click", async function () {
+  if (!carDonnees || !donneesImage) return;
+  convertirImage();                          // heure et date du moment de l'impression
+  envoiEnCours = true;
+  majBoutons();
+  const taillePaquet = Number(document.getElementById("taillePaquet").value);
+  const barre = document.getElementById("progression");
+
+  // En-tête : 'T' 'K' 01 largeur(octets) hauteur(2 octets) 00 00
+  const entete = new Uint8Array([0x54, 0x4B, 0x01, LARGEUR_OCTETS, hauteur & 0xFF, hauteur >> 8, 0, 0]);
+  const debut = performance.now();
+  try {
+    noter("Envoi de " + hauteur + " lignes (" + donneesImage.length + " octets) en paquets de " + taillePaquet + "…");
+    arretDemande = false;
+    await ecrire(entete);
+    for (let pos = 0; pos < donneesImage.length && !arretDemande; pos += taillePaquet) {
+      await ecrire(donneesImage.slice(pos, pos + taillePaquet));
+      barre.value = Math.round((pos + taillePaquet) * 100 / donneesImage.length);
+    }
+    if (arretDemande) noter("Envoi arrêté : le C3 a signalé un problème.");
+    else {
+      barre.value = 100;
+      noter("Envoyé en " + ((performance.now() - debut) / 1000).toFixed(1) + " s. Le C3 imprime…");
+    }
+  } catch (err) {
+    noter("Erreur d'envoi : " + err.message + " (essaie des paquets plus petits)");
+  }
+  envoiEnCours = false;
+  majBoutons();
+});
+
+async function ecrire(octets) {
+  const t0 = performance.now();
+  if (carDonnees.writeValueWithResponse) await carDonnees.writeValueWithResponse(octets);
+  else await carDonnees.writeValue(octets);
+  const duree = performance.now() - t0;
+  if (duree > 500) noter("Paquet lent : " + (duree / 1000).toFixed(1) + " s");   // pause du Bluetooth
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Imprimante-Tickets",
+  "short_name": "Tickets",
+  "description": "Composer et imprimer des tickets sur l'imprimante thermique Bluetooth",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14161c",
+  "theme_color": "#1b1d24",
+  "lang": "fr",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1000" height="700" fill="#ffffff"/>
+  <text x="500" y="40" text-anchor="middle" font-size="26" font-weight="bold" fill="#222">Jack femelle 5,5 × 2,1 → imprimante (9 V)</text>
+
+  <!-- ===== 1. Vue de face du jack ===== -->
+  <text x="170" y="90" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">1. Vue de face (côté fiche)</text>
+  <circle cx="170" cy="210" r="90" fill="#444"/>
+  <circle cx="170" cy="210" r="45" fill="#bbb" stroke="#1565c0" stroke-width="6"/>
+  <circle cx="170" cy="210" r="12" fill="#d32f2f"/>
+  <text x="170" y="330" text-anchor="middle" font-size="15" fill="#d32f2f" font-weight="bold">broche centrale = +</text>
+  <text x="170" y="352" text-anchor="middle" font-size="15" fill="#1565c0" font-weight="bold">bord métallique intérieur = −</text>
+
+  <!-- ===== 2. Vue de côté / arrière ===== -->
+  <text x="520" y="90" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">2. Vue de côté (pattes à l'arrière)</text>
+  <rect x="400" y="140" width="170" height="130" rx="10" fill="#444"/>
+  <rect x="380" y="150" width="20" height="110" fill="#666"/>
+  <text x="485" y="210" text-anchor="middle" font-size="15" fill="#fff">corps du jack</text>
+  <!-- petit pin (+) -->
+  <rect x="570" y="180" width="60" height="12" fill="#d32f2f"/>
+  <text x="640" y="191" font-size="15" fill="#d32f2f" font-weight="bold">petit pin = +</text>
+  <text x="640" y="210" font-size="13" fill="#555">(relié à la broche centrale)</text>
+  <!-- long pin (-) -->
+  <rect x="570" y="232" width="110" height="12" fill="#1565c0"/>
+  <text x="690" y="243" font-size="15" fill="#1565c0" font-weight="bold">long pin = −</text>
+  <text x="690" y="262" font-size="13" fill="#555">(relié au bord qui fait le tour)</text>
+
+  <!-- ===== 3. Câblage ===== -->
+  <text x="500" y="410" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">3. Câblage</text>
+  <!-- jack box -->
+  <rect x="60" y="460" width="140" height="120" rx="10" fill="#444"/>
+  <text x="130" y="525" text-anchor="middle" font-size="16" fill="#fff">jack</text>
+  <circle cx="200" cy="490" r="6" fill="#d32f2f"/>
+  <circle cx="200" cy="550" r="6" fill="#1565c0"/>
+  <!-- wires -->
+  <line x1="200" y1="490" x2="820" y2="490" stroke="#d32f2f" stroke-width="6"/>
+  <line x1="200" y1="550" x2="820" y2="550" stroke="#1565c0" stroke-width="6"/>
+  <text x="300" y="480" font-size="14" fill="#d32f2f">fil rouge (+9 V)</text>
+  <text x="300" y="575" font-size="14" fill="#1565c0">fil noir (GND)</text>
+  <!-- capacitor -->
+  <line x1="640" y1="490" x2="640" y2="505" stroke="#d32f2f" stroke-width="4"/>
+  <line x1="640" y1="535" x2="640" y2="550" stroke="#1565c0" stroke-width="4"/>
+  <rect x="610" y="505" width="60" height="30" rx="4" fill="#222"/>
+  <rect x="655" y="505" width="15" height="30" fill="#9e9e9e"/>
+  <text x="640" y="525" text-anchor="middle" font-size="11" fill="#fff">1000µF</text>
+  <text x="560" y="625" font-size="13" fill="#333">condensateur au plus près de l'imprimante :</text>
+  <text x="560" y="643" font-size="13" fill="#333">patte longue → +, côté bande → −</text>
+  <!-- printer -->
+  <rect x="820" y="450" width="140" height="140" rx="10" fill="#2e7d32"/>
+  <text x="890" y="480" text-anchor="middle" font-size="15" fill="#fff" font-weight="bold">imprimante</text>
+  <text x="830" y="496" font-size="15" fill="#fff">VIN</text>
+  <text x="830" y="556" font-size="15" fill="#fff">GND</text>
+  <text x="890" y="580" text-anchor="middle" font-size="11" fill="#fff">(lis les noms sur ta carte)</text>
+
+  <!-- ===== Vérification ===== -->
+  <rect x="40" y="610" width="480" height="75" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
+  <text x="55" y="635" font-size="15" font-weight="bold" fill="#e65100">Avant de brancher l'imprimante :</text>
+  <text x="55" y="657" font-size="14" fill="#333">bloc enfiché, multimètre en V continu (20 V) :</text>
+  <text x="55" y="676" font-size="14" fill="#333">rouge sur petit pin, noir sur long pin → +9 V = OK</text>
+</svg>
